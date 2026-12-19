@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import {
   ArrowRight, ArrowUpRight, AudioLines, Braces, CircleAlert,
   ClipboardList, Clock3, FileSearch, Files, GitCompareArrows, Globe2, LayoutGrid,
-  Plus, Radar, Settings2, ShieldCheck,
+  Plus, Settings2, ShieldCheck,
 } from 'lucide-react';
 import type { Project, Workspace } from '../shared/workspace.ts';
 import { request } from './api.ts';
@@ -132,7 +132,7 @@ export function App() {
   return <div className="app">
     <a href="#main" className="skip-link" onClick={event => { event.preventDefault(); main.current?.focus(); }}>Skip to content</a>
     <aside className="sidebar" aria-label="Sidebar">
-      <a href="#overview" className="brand"><span className="brand-mark"><Radar size={23} /></span><span><strong>SiteScope</strong><small>TECHNICAL SEO AUDITOR</small></span></a>
+      <a href="#overview" className="brand"><img className="brand-mark" src="/favicon.png" width="48" height="48" alt="" /><span><strong>Site<span className="brand-scope">Scope</span></strong><small>TECHNICAL SEO AUDITOR</small></span></a>
       <nav aria-label="Main navigation">
         {navigation.map(group => <div className="nav-group" key={group.label}>
           <div className="nav-label">{group.label}</div>

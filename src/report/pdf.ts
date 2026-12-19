@@ -13,7 +13,7 @@ const brand = {
   title: 'SiteScope Audit',
   subtitle: 'Technical SEO audit',
   ink: '#18213A',
-  accent: '#202020',
+  accent: '#4A287F',
   muted: '#4B5565',
   line: '#CED9DE',
 };
@@ -86,6 +86,7 @@ export function renderAuditPdf(audit: AuditResult, notice?: string): Promise<Buf
   const modes = auditCoverage(audit);
   const sitemapUnverified = unverifiedSitemapDestinations(audit);
   const mastheadTop = doc.y;
+  doc.roundedRect(left, mastheadTop, 32, 32, 6).fill("#100C1D");
   doc.image(readFileSync(new URL('../../public/favicon.png', import.meta.url)), left, mastheadTop, { width: 32 });
   doc.font(fonts.bold).fontSize(30).fillColor(brand.ink).text(brand.title, left + 44, mastheadTop - 2, { width: width - 44 });
   doc.font(fonts.regular).fontSize(10).fillColor(brand.muted).text(brand.subtitle, left + 44, doc.y, { width: width - 44 });
@@ -109,7 +110,7 @@ export function renderAuditPdf(audit: AuditResult, notice?: string): Promise<Buf
   space(66);
   const cardWidth = width / summary.length;
   const top = doc.y;
-  doc.roundedRect(left, top, width, 54, 4).fill('#F2F2F2');
+  doc.roundedRect(left, top, width, 54, 4).fill('#F3EDF9');
   for (const [index, [label, value]] of summary.entries()) {
     const x = left + cardWidth * index + 8;
     doc.font(fonts.bold).fontSize(typeof value === 'number' ? 20 : 12).fillColor(brand.accent)
