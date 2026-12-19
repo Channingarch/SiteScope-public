@@ -1,0 +1,218 @@
+SITESCOPE APPLICATION AND ROADMAP AUDIT
+10 December 2026
+Baseline: SiteScope v0.5.0 plus the requested local refinement.
+Status: assessment and proposal for review. The numbered implementation plan
+remains in ROADMAP.md pending owner approval.
+
+1. PRODUCT ASSESSMENT
+
+SiteScope already works as a local technical SEO workbench for defined
+audits. Its most useful workflow is finding a reproducible technical issue,
+checking the actual response and affected URLs, and handing someone a
+specific remediation. It is suitable for exploratory consultant work. It
+still needs stronger coverage and repeatability before it can be relied on
+as the sole source for client deliverables.
+
+The product's local-first architecture remains appropriate. A single Node
+process and a local SQLite database fit an individual Windows operator and
+reduce deployment and data-handling overhead. Keep this operating model.
+Keyword research, backlink acquisition, content generation, shared tenancy
+and hosted monitoring fall outside the current goal. The product should
+continue to distinguish crawl evidence from confirmed search engine
+indexing and lab performance from real-user performance.
+
+2. CURRENT CAPABILITIES AND IMPLEMENTATION QUALITY
+
+Workflow
+  Website registration, editing, scoped audit history, audit launch,
+  report inspection and Markdown handoff work together. Deleting a website
+  can retain its audits as unassociated records or remove its history.
+  Historical URLs and evidence are preserved when a website is edited.
+  Users can navigate from observed internal links to the evidence for
+  the corresponding inspected URL.
+
+Crawl and discovery
+  SiteScope has bounded, paced HTTP requests, a breadth-first frontier,
+  robots checks, redirect evidence, deduplication, pause and cancellation.
+  Initial www aliases and HTTPS upgrades are eligible before the final
+  origin is established. Later cross-origin hops are recorded as exclusions.
+  The HTML-page allowance is separate from the bounded network budget.
+  Assets, redirect hops, failures and exclusions have distinct counters;
+  a cap or interrupted run records the known coverage gaps.
+  Cloudflare email helpers are recognised and excluded from broken-page
+  findings. Raw heading extraction preserves source whitespace and
+  explicit breaks without inserting spaces between every inline node.
+
+Sitemaps and indexability
+  Bounded XML and sitemap-index parsing provides inventory and evidence
+  about observed redirects, canonical conflicts and exclusions. Sitemap-
+  only URLs can be audited within the remaining limits without expanding
+  link traversal. The label means no internal link was observed within
+  this crawl. It does not establish that a URL is orphaned.
+  Indexability and canonical findings are grounded in HTTP/HTML evidence.
+  Duplicate text, metadata and soft 404 indicators are review signals.
+
+Rendering
+  Opt-in single-URL Chromium snapshots compare metadata, links, headings,
+  text and JSON-LD block counts. The offline browser context has a deny
+  proxy and receives permitted bytes from the existing screened Node
+  transport. This is a useful, deliberately bounded comparison. It is not
+  an unrestricted representation of a visitor session or Google's rendering.
+
+Reporting
+  The summary puts priorities and remediation ahead of raw evidence.
+  The Markdown report comes from stored data and includes all saved
+  finding records, even those hidden by the active filters. Copy and
+  download produce the same report. Machine-readable exports, branding,
+  audit differences and professional PDF layouts still need implementation.
+
+3. WEAKNESSES AND TECHNICAL DEBT
+
+P0 — Reliability and interpretation
+  - Windows installation and long-running behaviour still need a native
+    Windows smoke test. CI should run a clean install, build and browser
+    checks on Windows and Linux against controlled fixtures. Exercise both
+    PowerShell-independent Command Prompt launch and Chromium installation.
+  - In-progress crawl state lives in memory. A shutdown can lose a long
+    scan, and pause cannot survive restart. Add durable crawl checkpoints,
+    explicit recovery/cancel semantics and a global run deadline. Use
+    atomic batches and a coverage state that distinguishes interrupted,
+    skipped and failed destinations.
+  - A single fetch path is good for safety, but live results depend on
+    DNS, origin throttling, proxy availability, TLS and server policy.
+    Failing closed when robots cannot be verified should remain the rule.
+    Surface a specific failure phase, a retriable reason and clear fetch
+    coverage. Add an approved live smoke fixture alongside offline tests.
+  - The new HTML/HTTP split makes page counts honest, but the four-to-one
+    request budget is a heuristic. Asset-heavy portfolios can still exhaust
+    the network cap. Measure real-site runs before exposing a second tuning
+    control. Consider a lower-priority resource queue with observed media
+    types rather than deciding status by filename alone.
+  - HTTPS downgrades, other subdomains and custom ports remain out of crawl
+    scope. A first origin that refuses robots can still stop alias
+    discovery. Do not bypass an applicable robots policy to expand scope.
+    Later consider explicit multi-origin inputs or a start-URL diagnostic
+    that explains which variation was observed or excluded.
+
+P1 — Data and architecture
+  - Transport and crawling are separated from React, with shared types and
+    focused fixture tests. However, orchestration, rule evaluation and result
+    shaping still converge in large files. Split transport outcomes, rule
+    evidence and crawl coordination at existing boundaries as the features
+    grow. Avoid a new plugin framework until repeatable extension points
+    are demonstrated.
+  - SQLite currently stores large JSON audit snapshots and a second JSON
+    summary. This simplifies compatibility but makes filtering and large
+    comparisons expensive. The list is capped at 100 rows. Introduce
+    versioned snapshots, cursor pagination and indexed project associations
+    before large reporting features. Keep evidence immutable and migrations
+    tested against historic local data. Add a tested backup/restore workflow.
+  - Same-origin decisions are duplicated across controllers. Keep the
+    public-address screening, DNS pinning, robots checks, timeout/size
+    budgets and browser subrequest restrictions centrally testable. Add
+    guard tests for redirects, same-site aliases, cross-process deletion
+    races, interrupted migrations and eventual queue recovery.
+  - Findings have structured confidence, severity and evidence, but their
+    identities are not yet designed for comparison. Add stable rule IDs,
+    a normalised affected-URL key, explicit check states and coverage
+    metadata before declaring an issue resolved between distinct runs.
+  - Markdown includes site-supplied text and URL strings. Warn users that
+    reports may contain sensitive paths and query parameters before sharing,
+    and design optional redaction before adding client export templates.
+    Keep all exports derived from the underlying snapshot.
+
+P2 — Feature breadth and experience
+  - The link table gives per-page destinations and known status. Site-wide
+    inbound counts, anchor text, source clustering, navigation placement
+    and a useful graph remain missing. Prioritise a sortable edge table,
+    incoming-link drill-down and dead-end detection before a large graph.
+  - Current bounded rendering may miss content behind third-party scripts,
+    delayed hydration, interaction or browser state. Add a configurable
+    limited sample and an explicit dependency-coverage report before
+    expanding resource policy. CDNs should require a scoped policy and the
+    same destination checks. Do not use the shared signed-in browser.
+  - Basic sitemap validation does not cover every encoding, alternate
+    hostname or orphan evidence source. Add owner-supplied URL inventories
+    or CSV imports before presenting stronger orphan conclusions.
+  - JSON-LD block counts are diagnostics only. Full parsing, entity links,
+    vocabulary, breadcrumbs and rich-result eligibility still need
+    separate validation and documentation.
+  - Lighthouse, device profiles, request weight and lab repeatability
+    remain unimplemented. Real-user metrics require an explicit field data
+    source. Do not turn a composite Lighthouse number into an SEO grade.
+  - Keyboard navigation and mobile layout are currently exercised only by
+    a small smoke suite. Add targeted accessibility checks for dialogs,
+    focus restoration, report navigation, status announcements and tables
+    at 320px and 400% zoom.
+
+4. RECOMMENDED ROADMAP (PROPOSAL ONLY)
+
+A. Reliability and Windows baseline
+   Move essential pieces of original Stage 11 forward: native Windows smoke
+   tests, crawl interruption/recovery, coverage truthfulness, paginated
+   history and safe workspace backup. Establish an approved regression
+   site with robots, redirects, assets, sitemap-only URLs and browser
+   dependencies. Done when a bounded audit can be resumed or honestly
+   marked interrupted and its evidence survives restart.
+
+B. Link evidence and discovery coverage
+   Move the core of original Stage 7 ahead of original Stage 6. The first
+   real crawl exposed discovery and provenance problems. Build the link
+   query and inbound/outbound evidence, anchor analysis and source-aware
+   comparisons. Introduce optional URL inventory import and keep sitemap-
+   only, internally linked and independently supplied URLs distinguishable.
+   Defer the graph until a coverage-aware link table is working well.
+
+C. Structured data and technical configuration
+   Implement original Stage 6 as an independent rules pack over saved
+   document and render evidence. Start with JSON-LD syntax, types, IDs,
+   duplicate entities, references and breadcrumbs. Publish separate
+   Schema.org and rich-result checks. Group HTTP, hreflang, caching,
+   compression, mixed content and custom 404 checks here because these
+   are repeatable technical diagnostics with fixture-friendly inputs.
+
+D. Comparisons and interoperable exports
+   Merge the remaining Stage 9 comparison work with the CSV/JSON portion
+   of Stage 10. Use stable audit and rule identities to compare a page
+   only when both runs had sufficient evidence. Define newly found,
+   resolved and unknown outcomes. Extend the existing Markdown renderer
+   into a tested report model before creating multiple output formats.
+
+E. Performance lab and browser sampling
+   Add an explicitly bounded Lighthouse lab mode with profile, run count
+   and reproducible settings. Display raw measurements, median where
+   applicable, and limitations. Keep browser sampling and Lighthouse
+   resource access under dedicated security review. Include a Windows
+   fixture and confirm audit cancellation cleans up browser processes.
+
+F. Consultant deliverables
+   Build professional PDF templates, report redaction and small branding
+   controls after comparison and reporting semantics stabilise. Use the
+   same report model as Markdown and data exports. Prioritised remediation
+   and affected URL lists matter more than elaborate visual decoration.
+
+G. Ongoing release hardening
+   Keep regression, accessibility and security verification inside each
+   stage. Retain a final polishing milestone for large snapshots, search
+   responsiveness, accessible PDF output and distribution. Avoid an
+   open-ended expansion stage without evidence from consultant workflows.
+
+5. APPROVAL REQUEST AND NEXT STEPS
+
+Review the ordering above and choose whether to move reliability ahead of
+the pending structured data stage. If approved, start with a native Windows
+fixture run, saved-job recovery design and a small acceptance matrix for
+coverage and backups. Keep the next delivery narrow enough to test against
+the controlled fixtures. The proposal has been recorded
+without changing the active development-stage order.
+
+6. VERIFICATION OF THIS REFINEMENT
+
+Linux verification passed: TypeScript and production Vite builds, 32
+automated tests, the production Chromium workflow, and two Chromium
+rendering tests. The browser workflow exercised registration, editing,
+retained-history deletion, scoped history, the full report clipboard and
+Markdown download. A real audit overview and results were visually checked
+at desktop size, and the results layout was checked at 390px.
+
+Native Windows execution remains unverified.

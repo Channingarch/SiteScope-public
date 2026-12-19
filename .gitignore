@@ -1,0 +1,22 @@
+node_modules/
+dist/
+.local/
+
+# Keep local workspace data and exports out of source control.
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+*.pdf
+*.csv
+*.zip
+*-crawl.json
+sitescope-audit-*.json
+sitescope-audit-*.txt
+/reports/
+/backups/
